@@ -37,6 +37,13 @@
             error = error,
             include_instagram_link = true,
         }) %>
+    <% elseif error.error_type == "session_unavailable" then %>
+        <% render("views.widgets.error_card", {
+            title = "Instagram logged out this instance's account.",
+            description = "Stories, highlights, tagged posts, live search, list and tile views and post counts need the Instagram account this instance uses. They are unavailable until the instance's admin renews it. Profiles, posts and reels still work.",
+            has_details = true,
+            error = error
+        }) %>
     <% elseif error.error_type == "feature_not_supported" then %>
         <% render("views.widgets.error_card", {
             title = "This feature is unavailable on kittygram.",

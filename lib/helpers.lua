@@ -3,13 +3,25 @@ local json = require("cjson")
 local util = require("lapis.util")
 
 -- Whether the web session (config.web_session) is configured and enabled for a purpose.
-local function session_enabled_for(purpose)
+-- Whether config.web_session is set up for a purpose.
+local function session_configured_for(purpose)
     local web_session = require("lapis.config").get().web_session
     return type(web_session) == "table"
         and type(web_session.cookies) == "string"
         and web_session.cookies ~= ""
         and type(web_session.use_for) == "table"
         and web_session.use_for[purpose] == true
+end
+
+-- Whether the web session can be used for a purpose now: configured, and not
+-- logged out by Instagram (see lib/instagram/web/session.lua). Features that
+-- need it are hidden or fall back while it is logged out.
+local function session_enabled_for(purpose)
+    local web_state = ngx.shared.web_state
+    if web_state and web_state:get("web_session:down") then
+        return false
+    end
+    return session_configured_for(purpose)
 end
 
 local function check_nested_field(tbl, ...)
@@ -172,6 +184,17 @@ local create_error = {
             },
         }
     end,
+    session_unavailable = function(args)
+        args = args or {}
+        return {
+            has_errors = true,
+            error_type = "session_unavailable",
+            error_info = {
+                message = args.message or "The web session is logged out.",
+                blob = nil,
+            },
+        }
+    end,
     feature_not_supported = function()
         return {
             has_errors = true,
@@ -310,5 +333,6 @@ return {
     decode_csr_bitmap = decode_csr_bitmap,
     encode_query_string = encode_query_string,
     session_enabled_for = session_enabled_for,
+    session_configured_for = session_configured_for,
     download_links = download_links,
 }

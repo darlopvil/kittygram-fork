@@ -25,6 +25,10 @@ config({ "development", "production", "docker" }, {
         -- authenticated requests whose UA does not match the session's browser.
         user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
         token_ttl = 3600, -- Seconds to cache the session tokens (fb_dtsg, lsd...) read from Instagram.
+        -- When Instagram logs the session out (the bootstrap page answers 302), the
+        -- session is not used for this many seconds, then tried once again.
+        -- Restarting the instance with new cookies tries it right away.
+        down_retry = 6 * 3600,
         -- Specify which endpoints to use auth for.
         -- currently, user_info and posts don't actually accept cookies.
         use_for = {

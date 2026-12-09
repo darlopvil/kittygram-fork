@@ -68,6 +68,14 @@ project, its public instances and its community, see the
   gets a link to its new username, and one that is gone is reported as
   deleted, deactivated or suspended. Otherwise the page says why it cannot
   tell.
+- **Survives a logged-out session.** When Instagram logs the web session out
+  (its bootstrap page answers 302), the instance stops using it instead of
+  asking again on every request: it retries once every
+  `web_session.down_retry` seconds (6 hours by default), or right away after a
+  restart with new cookies. Meanwhile features that need it fall back (grid
+  only, local search, no highlights tray or post count), stories and tagged
+  posts say why they are unavailable, and `/api/status` reports
+  `"web_session": "down"`.
 
 ## Deployment
 

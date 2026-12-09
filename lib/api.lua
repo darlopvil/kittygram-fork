@@ -102,6 +102,10 @@ app:get("/api/status(/)", function(self)
     return {
         json = {
             redis = test_redis(),
+            -- "down" while Instagram has logged the web session out.
+            web_session = (type(config.web_session) ~= "table" or type(config.web_session.cookies) ~= "string" or config.web_session.cookies == "") and "off"
+                or (ngx.shared.web_state and ngx.shared.web_state:get("web_session:down")) and "down"
+                or "ok",
             ratelimits = get_ratelimits(),
             request_counts = get_request_counts(),
         },

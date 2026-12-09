@@ -78,6 +78,7 @@ local ERROR_STATUS = {
     null_content = { 410, "Unavailable" },
     network_error = { 500, "Error" },
     blocked = { 502, "Blocked" },
+    session_unavailable = { 503, "Unavailable" },
 }
 
 local function error_status(error)
@@ -169,6 +170,9 @@ app:get("/reel/:shortcode/embed/captioned(/)", show_embed_captioned)
 -- Active stories of a profile, needs the web session (use_for.stories).
 local function show_stories(self)
     if not helpers.session_enabled_for("stories") then
+        if helpers.session_configured_for("stories") then
+            return render_error(self, helpers.create_error.session_unavailable())
+        end
         return render_error(self, helpers.create_error.feature_not_supported())
     end
     local reel = stories.get_stories(self.params.id)
@@ -194,6 +198,9 @@ end
 -- and user id come from the profile grid page, cached with the profile.
 local function show_tagged(self)
     if not helpers.session_enabled_for("tagged") then
+        if helpers.session_configured_for("tagged") then
+            return render_error(self, helpers.create_error.session_unavailable())
+        end
         return render_error(self, helpers.create_error.route_not_defined())
     end
 
@@ -315,6 +322,9 @@ end)
 -- Stories and highlights need the web session (use_for.stories).
 app:get("/stories/highlights/:id(/)", function(self)
     if not helpers.session_enabled_for("stories") then
+        if helpers.session_configured_for("stories") then
+            return render_error(self, helpers.create_error.session_unavailable())
+        end
         return render_error(self, helpers.create_error.feature_not_supported())
     end
     local reel = stories.get_highlight(self.params.id)

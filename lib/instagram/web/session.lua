@@ -8,6 +8,9 @@ local http_request = require("lib.http")
 local json = require("cjson")
 
 local CACHE_KEY = "kg:web_session:tokens"
+-- Set when Instagram logs the session out. Shared with lib/helpers.lua, which
+-- treats the session as unavailable while it is set.
+local DOWN_KEY = "web_session:down"
 local BOOTSTRAP_URL = "https://www.instagram.com/explore/"
 local BOOTSTRAP_ROUTE = "comet.igweb.PolarisExploreRoute"
 local DEFAULT_USER_AGENT =
@@ -55,6 +58,29 @@ local function jazoest(fb_dtsg)
         sum = sum + fb_dtsg:byte(i)
     end
     return "2" .. sum
+end
+
+-- While the session is logged out, nothing is asked of Instagram with it:
+-- one new attempt per web_session.down_retry seconds (6 hours by default),
+-- or right away after a restart with new cookies.
+local function down_reason()
+    local web_state = ngx.shared.web_state
+    return web_state and web_state:get(DOWN_KEY)
+end
+
+local function mark_down(reason)
+    local retry = tonumber(settings().down_retry) or 6 * 3600
+    local web_state = ngx.shared.web_state
+    if web_state then
+        web_state:set(DOWN_KEY, reason, retry)
+    end
+    ngx.log(ngx.WARN, "[web_session] Instagram logged the session out (", reason, "), not using it for ", retry, " s")
+end
+
+-- A 302 from the bootstrap page, or a page without an account, means the
+-- cookies no longer hold a logged-in session.
+local function is_logged_out(err)
+    return err:find("returned HTTP 302", 1, true) ~= nil or err:find("bootstrap page: actor_id", 1, true) ~= nil
 end
 
 local function bootstrap()
@@ -120,9 +146,18 @@ local function get_tokens()
         end
     end
 
+    local reason = down_reason()
+    if reason then
+        return nil, "logged out by Instagram: " .. reason, true
+    end
+
     local tokens, err = bootstrap()
     if not tokens then
         ngx.log(ngx.WARN, "[web_session] bootstrap failed: ", err)
+        if is_logged_out(err) then
+            mark_down(err)
+            return nil, "logged out by Instagram: " .. err, true
+        end
         return nil, err
     end
 
@@ -168,6 +203,7 @@ end
 
 return {
     get_tokens = get_tokens,
+    down_reason = down_reason,
     invalidate = invalidate,
     is_rejection = is_rejection,
     apply_headers = apply_headers,

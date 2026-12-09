@@ -428,8 +428,13 @@ local function graphql_request(request_payload, doc_id, request_type, page_info,
     local request_url = gql_endpoints[doc_id.endpoint]
     if cookie then
         -- Authenticated requests must use tokens bound to the session.
-        local tokens, session_err = session.get_tokens()
+        local tokens, session_err, logged_out = session.get_tokens()
         if not tokens then
+            if logged_out then
+                return errors.session_unavailable {
+                    message = "Could not start the web session: " .. tostring(session_err),
+                }
+            end
             return errors.unknown {
                 message = "Could not start the web session: " .. tostring(session_err),
             }
