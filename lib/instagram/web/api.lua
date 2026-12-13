@@ -1,4 +1,5 @@
 local http_request = require("lib.http")
+local browser = require("lib.instagram.web.browser")
 local json = require("cjson")
 local web_state = ngx.shared.web_state
 local config = require("lapis.config").get()
@@ -11,28 +12,20 @@ local BASE_PATH = "https://www.instagram.com/api/v1/"
 local WINDOW_LENGTH = config.ratelimits.window_length
 local REQUEST_LIMIT = config.ratelimits.request_limit
 
-local function create_headers(content_type, cookie)
-    local headers = {
-        { "accept", "*/*" },
+local function create_headers(method, content_type, cookie)
+    local headers = browser.fetch_headers(method)
+    local extra = {
         { "content-type", content_type },
         { "cookie", cookie },
-        { "sec-ch-prefers-color-scheme", "dark" },
-        { "sec-ch-ua", '"Chromium";v="135", "Not)A;Brand";v="24"' },
-        {
-            "sec-ch-ua-full-version-list",
-            '"Google Chrome";v="135.0.0.0", "Chromium";v="135.0.0.0", "Not.A/Brand";v="24"',
-        },
-        { "sec-ch-ua-mobile", "?0" },
-        { "sec-ch-ua-model", '""' },
-        { "sec-ch-ua-platform-version", '"10.0.19045"' },
-        { "sec-fetch-dest", "empty" },
-        { "sec-fetch-mode", "cors" },
-        { "sec-fetch-site", "same-origin" },
+        { "x-asbd-id", browser.asbd_id() },
         { "x-ig-app-id", "936619743392459" },
         { "x-csrftoken", "exampletexthere" }, -- this can be anything. I could get valid CSRF tokens, but this works for now.
         { "x-ig-max-touch-points", "0" },
         { "x-requested-with", "XMLHttpRequest" },
     }
+    for _, header in ipairs(extra) do
+        table.insert(headers, header)
+    end
 
     return headers
 end
@@ -157,7 +150,7 @@ local function request(endpoint, params, purpose)
         request_opts.method = "GET"
     end
 
-    request_opts.headers = create_headers(content_type, cookie)
+    request_opts.headers = create_headers(request_opts.method, content_type, cookie)
     local request, err = http_request(request_uri, request_opts)
 
     if not request then

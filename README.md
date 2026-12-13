@@ -76,6 +76,12 @@ project, its public instances and its community, see the
   only, local search, no highlights tray or post count), stories and tagged
   posts say why they are unavailable, and `/api/status` reports
   `"web_session": "down"`.
+- **Looks like one real browser.** Every request to Instagram (pages, REST
+  API, GraphQL and the media proxy, with or without the web session) uses the
+  same identity, set in `config.browser`: user agent, accept-language and,
+  only if the browser sends them, client hints. The default is Firefox on
+  Linux, with the headers Firefox sends to instagram.com. The media proxy
+  follows the CDN's redirects to allowed hosts, as the browser does.
 
 ## Deployment
 
@@ -128,7 +134,8 @@ Instagram may restrict or ban accounts used this way.
    `sessionid`, `csrftoken`, `ds_user_id`, `mid`, `ig_did`.
 2. In `config.lua`, set `web_session.cookies` to
    `"sessionid=...; csrftoken=...; ds_user_id=...; mid=...; ig_did=..."`.
-3. Optionally set `web_session.user_agent` to the user agent of that browser.
+3. Set `browser.user_agent` and `browser.accept_language` to the exact values
+   of that browser (its requests in the network panel show both).
 4. Enable `web_session.use_for` only where it is needed: `search` for live
    search, `user_posts` for list and tile views and full-media feeds,
    `user_info` for the post count on profiles, `stories` for stories and

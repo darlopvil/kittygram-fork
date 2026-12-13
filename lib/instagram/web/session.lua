@@ -6,6 +6,7 @@ local config = require("lapis.config").get()
 local get_redis = require("lapis.redis").get_redis
 local http_request = require("lib.http")
 local json = require("cjson")
+local browser = require("lib.instagram.web.browser")
 
 local CACHE_KEY = "kg:web_session:tokens"
 -- Set when Instagram logs the session out. Shared with lib/helpers.lua, which
@@ -13,8 +14,6 @@ local CACHE_KEY = "kg:web_session:tokens"
 local DOWN_KEY = "web_session:down"
 local BOOTSTRAP_URL = "https://www.instagram.com/explore/"
 local BOOTSTRAP_ROUTE = "comet.igweb.PolarisExploreRoute"
-local DEFAULT_USER_AGENT =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
 
 -- The page is ~2.5 MB, so values are extracted with regexes instead of a full HTML parse.
 local PATTERNS = {
@@ -37,10 +36,6 @@ local REJECTION_CODES = { ["1357001"] = true, ["1357004"] = true, ["1357054"] = 
 
 local function settings()
     return config.web_session or {}
-end
-
-local function user_agent()
-    return settings().user_agent or DEFAULT_USER_AGENT
 end
 
 local function cookie_value(name)
@@ -83,24 +78,33 @@ local function is_logged_out(err)
     return err:find("returned HTTP 302", 1, true) ~= nil or err:find("bootstrap page: actor_id", 1, true) ~= nil
 end
 
+-- The web app sends the script nonce of the page it was loaded from
+-- (Content-Security-Policy 'nonce-...') as x-fb-entry-nonce.
+local function csp_nonce(headers)
+    if type(headers) ~= "table" then
+        return nil
+    end
+    local csp = headers["content-security-policy"] or headers["Content-Security-Policy"]
+    if type(csp) == "table" then
+        csp = table.concat(csp, " ")
+    end
+    if type(csp) ~= "string" then
+        return nil
+    end
+    return csp:match("'nonce%-([%w_%-]+)'")
+end
+
 local function bootstrap()
     local cookies = settings().cookies
     if type(cookies) ~= "string" or cookies == "" then
         return nil, "web_session.cookies is not set"
     end
 
+    local headers = browser.navigation_headers()
+    table.insert(headers, { "cookie", cookies })
     local request, err = http_request(BOOTSTRAP_URL, {
         method = "GET",
-        headers = {
-            { "accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" },
-            { "accept-language", "en-GB,en;q=0.9" },
-            { "cookie", cookies },
-            { "user-agent", user_agent() },
-            { "sec-fetch-dest", "document" },
-            { "sec-fetch-mode", "navigate" },
-            { "sec-fetch-site", "none" },
-            { "upgrade-insecure-requests", "1" },
-        },
+        headers = headers,
     })
 
     if not request then
@@ -130,6 +134,7 @@ local function bootstrap()
     tokens.comet_env = tokens.comet_env or "7"
     tokens.connection_class = tokens.connection_class or "EXCELLENT"
     tokens.canonical_route_name = BOOTSTRAP_ROUTE
+    tokens.entry_nonce = csp_nonce(request.headers)
 
     return tokens
 end
@@ -187,18 +192,17 @@ local function is_rejection(request)
     return code ~= nil and REJECTION_CODES[code] == true
 end
 
--- Make an authenticated request look like the browser that owns the session.
-local function apply_headers(headers)
+-- Authenticated requests come from the page the tokens were read from: the
+-- request body names its route (__crn), so the referer has to match it.
+local function apply_headers(headers, tokens)
     for _, header in ipairs(headers) do
-        if header[1] == "user-agent" then
-            header[2] = user_agent()
-        elseif header[1]:sub(1, 9) == "sec-ch-ua" then
-            header[2] = nil
+        if header[1] == "referer" then
+            header[2] = BOOTSTRAP_URL
         end
     end
-    table.insert(headers, { "x-asbd-id", settings().asbd_id or "359341" })
-    table.insert(headers, { "origin", "https://www.instagram.com" })
-    table.insert(headers, { "referer", BOOTSTRAP_URL })
+    if tokens and tokens.entry_nonce then
+        table.insert(headers, { "x-fb-entry-nonce", tokens.entry_nonce })
+    end
 end
 
 return {

@@ -8,37 +8,27 @@ local config = require("lapis.config").get()
 local ngx_resp = require("ngx.resp")
 local web_state = ngx.shared.web_state
 local session = require("lib.instagram.web.session")
+local browser = require("lib.instagram.web.browser")
 
 local WINDOW_LENGTH = config.ratelimits.window_length
 local REQUEST_LIMIT = config.ratelimits.request_limit
 
-local function create_headers(lsd, csrftoken, friendly_name, cookie)
-    local headers = {
-        { "accept", "*/*" },
+-- Same headers as the Instagram web app in Firefox, logged in or not.
+local function create_headers(lsd, csrftoken, friendly_name, cookie, method)
+    local headers = browser.fetch_headers(method)
+    local extra = {
         { "content-type", "application/x-www-form-urlencoded" },
         { "cookie", cookie },
-        {
-            "user-agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
-        },
-        { "sec-ch-prefers-color-scheme", "dark" },
-        { "sec-ch-ua", '"Chromium";v="135", "Not)A;Brand";v="24"' },
-        {
-            "sec-ch-ua-full-version-list",
-            '"Google Chrome";v="135.0.0.0", "Chromium";v="135.0.0.0", "Not.A/Brand";v="24"',
-        },
-        { "sec-ch-ua-mobile", "?0" },
-        { "sec-ch-ua-model", '""' },
-        { "sec-ch-ua-platform-version", '"10.0.19045"' },
-        { "sec-fetch-dest", "empty" },
-        { "sec-fetch-mode", "cors" },
-        { "sec-fetch-site", "same-origin" },
         { "x-csrftoken", csrftoken or "exampletexthere" },
-        { "x-fb-friendly_name", friendly_name },
+        { "x-fb-friendly-name", friendly_name },
         { "x-fb-lsd", lsd },
+        { "x-asbd-id", browser.asbd_id() },
         { "x-ig-app-id", "936619743392459" },
         { "x-ig-max-touch-points", "0" },
     }
+    for _, header in ipairs(extra) do
+        table.insert(headers, header)
+    end
 
     return headers
 end
@@ -479,9 +469,9 @@ local function graphql_request(request_payload, doc_id, request_type, page_info,
         request_body = helpers.encode_query_string(unencoded_body)
     end
 
-    local headers = create_headers(page_info.lsd, page_info.csrf_token, doc_id.query_name, cookie)
+    local headers = create_headers(page_info.lsd, page_info.csrf_token, doc_id.query_name, cookie, doc_id.method)
     if cookie then
-        session.apply_headers(headers)
+        session.apply_headers(headers, page_info)
     end
     local request_opts = {
         method = doc_id.method,

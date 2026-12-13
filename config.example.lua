@@ -19,11 +19,17 @@ config({ "development", "production", "docker" }, {
     base_atom_path = "http://localhost:8081/", -- Base path to use for generating links in atom feeds. Requires the trailing slash.
     post_fetch_mode = "graphql", -- The method used to fetch posts. Can also be `web` (currently broken), to fetch posts through html pages (this can break easily).
     about_message = "<p>The operator of this instance has not written a message yet.</p>", -- The about message to display on the homepage of your instance. Can contain any HTML.
+    -- The browser Kittygram presents itself as to Instagram, on every request.
+    -- With a web session, use the exact values of the browser the cookies were taken from.
+    browser = {
+        user_agent = "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
+        accept_language = "en-US,en;q=0.5",
+        -- Firefox sends no client hints. With a Chrome user agent, copy the sec-ch-* headers
+        -- that browser sends, e.g. client_hints = { ["sec-ch-ua-mobile"] = "?0", ... }
+        client_hints = false,
+    },
     web_session = { -- **Really** basic session/auth support. Do not expect an account used here to survive.
-        cookies = false, -- Replace with session cookies.
-        -- User agent of the browser the cookies were taken from. Instagram rejects
-        -- authenticated requests whose UA does not match the session's browser.
-        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
+        cookies = false, -- Replace with session cookies. Set browser.user_agent to the browser they were taken from.
         token_ttl = 3600, -- Seconds to cache the session tokens (fb_dtsg, lsd...) read from Instagram.
         -- When Instagram logs the session out (the bootstrap page answers 302), the
         -- session is not used for this many seconds, then tried once again.
