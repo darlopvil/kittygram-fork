@@ -1,3 +1,4 @@
 <main id="main">
     <% render("views.widgets.post_card", { post = post, comments = comments, page = true }) %>
 </main>
+<script src="<%= "/static/comments.js?v=" .. version %>" defer></script>

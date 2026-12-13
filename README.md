@@ -85,6 +85,9 @@ project, its public instances and its community, see the
 - **Post page that uses the window.** Media on the left, as tall as the window
   allows; author, caption and comments on the right with their own scroll. A
   single column on narrow screens.
+- **More comments without reloading.** "Next page" adds the next comments
+  below the current ones with a small script (`static/comments.js`,
+  AGPL-3.0, LibreJS-friendly). Without JavaScript the link works as before.
 
 ## Deployment
 
