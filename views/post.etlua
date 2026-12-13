@@ -1,3 +1,3 @@
 <main id="main">
-    <% render("views.widgets.post_card", { post = post, comments = comments}) %>
+    <% render("views.widgets.post_card", { post = post, comments = comments, page = true }) %>
 </main>

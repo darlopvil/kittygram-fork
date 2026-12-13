@@ -82,6 +82,9 @@ project, its public instances and its community, see the
   only if the browser sends them, client hints. The default is Firefox on
   Linux, with the headers Firefox sends to instagram.com. The media proxy
   follows the CDN's redirects to allowed hosts, as the browser does.
+- **Post page that uses the window.** Media on the left, as tall as the window
+  allows; author, caption and comments on the right with their own scroll. A
+  single column on narrow screens.
 
 ## Deployment
 

@@ -480,3 +480,78 @@ pre {
     padding-left: 0;
   }
 }
+
+/* Post page: the card uses the window. Media on the left, as tall as the
+   window allows; author, caption and comments on the right, scrolling. */
+body:has(.post-page) {
+  padding-bottom: 0;
+}
+
+body:has(.post-page) nav {
+  margin-bottom: 0.5em;
+}
+
+.item-card.post-page {
+  width: 95%;
+  max-width: 120rem;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: fit-content(65%) minmax(22rem, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 2rem;
+  align-items: start;
+  margin-bottom: 0;
+}
+
+.post-page .post-image {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  float: none;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+}
+
+.post-page .user-info {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.post-page .post-info {
+  grid-column: 2;
+  grid-row: 2;
+  max-height: calc(100vh - 10rem);
+  min-width: 0;
+}
+
+/* Navbar (3em), its gap and the card's padding: the rest is for the media. */
+.post-page .post-image img,
+.post-page .post-image video,
+.post-page .post-image .carousel img {
+  max-height: calc(100vh - 6.5rem);
+  max-width: 100%;
+}
+
+.post-page .carousel {
+  max-width: 100%;
+}
+
+.post-page .post-body {
+  display: block;
+  margin-left: 0;
+  width: auto;
+}
+
+@media only screen and (max-width: 850px) {
+  .item-card.post-page {
+    display: block;
+  }
+
+  .post-page .post-image {
+    margin-bottom: 2em;
+  }
+
+  .post-page .post-info {
+    max-height: none;
+  }
+}
