@@ -42,6 +42,20 @@ local proxy_url = function(url)
     return "/mediaproxy?url=" .. util.escape(url)
 end
 
+-- Instagram's CDN URLs are signed and stop working at the time in their "oe"
+-- parameter (hex Unix time). URLs without it are assumed to be valid.
+local function cdn_url_expired(url)
+    if type(url) ~= "string" then
+        return true
+    end
+    local oe = url:match("[?&]oe=(%x+)")
+    if not oe then
+        return false
+    end
+    local expires = tonumber(oe, 16)
+    return expires ~= nil and expires <= ngx.time()
+end
+
 -- Download links for every media item of a post, through /mediaproxy.
 -- Files are named <username>_<shortcode>[_<n>]; the proxy adds the extension.
 local function download_links(post)
@@ -326,6 +340,7 @@ end
 return {
     check_nested_field = check_nested_field,
     proxy_url = proxy_url,
+    cdn_url_expired = cdn_url_expired,
     create_error = create_error,
     safe_json_decode = safe_json_decode,
     comma_value = comma_value,

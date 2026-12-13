@@ -1,5 +1,6 @@
 <%
     local proxy_url = require("lib.helpers").proxy_url
+    local cdn_url_expired = require("lib.helpers").cdn_url_expired
     local util = require("lapis.util")
     local json = require("cjson")
 %>
@@ -10,7 +11,11 @@
         <h3 class="item-heading"><%= strings.explore.users %></h3>
         <% for _, user in ipairs(search_results.users) do %>
             <div class="user-info item-card search-result">
-                <img src="<%= proxy_url(user.profile_picture) %>">
+                <% if cdn_url_expired(user.profile_picture) then %>
+                    <span class="avatar-placeholder" aria-hidden="true"><%= user.username:sub(1, 1):upper() %></span>
+                <% else %>
+                    <img src="<%= proxy_url(user.profile_picture) %>">
+                <% end %>
                 <a class="username" href="<%= "/" .. user.username %>"> <%= user.username %> </a>
             </div>
         <% end %>

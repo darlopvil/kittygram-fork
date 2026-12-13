@@ -21,6 +21,8 @@ project, its public instances and its community, see the
   results come from the local index of users the instance has already seen.
   Profiles are indexed from every view, and queries are normalized, so
   `tomb raider`, `@TombRaider` and 1-2 character prefixes all match.
+  Profile pictures whose signed CDN URL has expired show the username's
+  initial instead of a broken image, until the user is seen again.
 - **No leaks on error pages.** Raw Instagram responses are no longer shown on
   error pages, API errors or logs, unless `show_error_details` is enabled.
 - **GraphQL overrides.** Rotated `doc_id`s can be fixed from `config.lua`

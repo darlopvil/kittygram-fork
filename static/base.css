@@ -481,6 +481,20 @@ pre {
   }
 }
 
+/* Stands in for a profile picture whose CDN URL has expired (local search). */
+.avatar-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 0.2em;
+  box-shadow: var(--outline-shadow);
+  color: var(--alt-text-color);
+  font-weight: bold;
+  vertical-align: middle;
+}
+
 /* Post page: the card uses the window. Media on the left, as tall as the
    window allows; author, caption and comments on the right, scrolling. */
 body:has(.post-page) {
