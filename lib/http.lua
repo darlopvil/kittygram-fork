@@ -42,9 +42,21 @@ local function sidecar_request(url, options)
 
     local decode_ok, decoded = helpers.safe_json_decode(request.body)
 
-    if not decode_ok then
+    if not decode_ok or type(decoded) ~= "table" then
         return nil, "Sidecar returned invalid json."
     end
+    if decoded.error then
+        return nil, "Sidecar: " .. tostring(decoded.error)
+    end
+
+    -- Header names come lowercased; look them up case-insensitively, as with lua-resty-http.
+    decoded.headers = setmetatable(decoded.headers or {}, {
+        __index = function(headers, name)
+            if type(name) == "string" then
+                return rawget(headers, name:lower())
+            end
+        end,
+    })
 
     return decoded
 end

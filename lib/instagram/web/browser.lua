@@ -14,6 +14,15 @@ local function settings()
     return config.browser or {}
 end
 
+-- lua-resty-http doesn't decompress responses: only ask for compression
+-- when the HTTP sidecar (curl) does the requests and decodes them.
+local function accept_encoding(headers)
+    if config.http_sidecar and config.http_sidecar.enabled then
+        table.insert(headers, { "accept-encoding", "gzip, deflate, br, zstd" })
+    end
+    return headers
+end
+
 local function session_settings()
     return config.web_session or {}
 end
@@ -68,31 +77,40 @@ end
 
 -- Headers of a page load typed into the address bar.
 local function navigation_headers()
-    return add_client_hints {
+    local headers = accept_encoding {
         { "user-agent", user_agent() },
         { "accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" },
         { "accept-language", accept_language() },
+    }
+    for _, header in ipairs {
         { "upgrade-insecure-requests", "1" },
         { "sec-fetch-dest", "document" },
         { "sec-fetch-mode", "navigate" },
         { "sec-fetch-site", "none" },
         { "sec-fetch-user", "?1" },
-    }
+    } do
+        table.insert(headers, header)
+    end
+    return add_client_hints(headers)
 end
 
 -- Headers of a request made by the Instagram web app from one of its pages.
 -- The origin header is only sent with POST, as browsers do.
 local function fetch_headers(method)
-    local headers = {
+    local headers = accept_encoding {
         { "user-agent", user_agent() },
         { "accept", "*/*" },
         { "accept-language", accept_language() },
+    }
+    for _, header in ipairs {
         { "referer", page_url() },
         { "sec-fetch-dest", "empty" },
         { "sec-fetch-mode", "cors" },
         { "sec-fetch-site", "same-origin" },
         { "te", "trailers" },
-    }
+    } do
+        table.insert(headers, header)
+    end
     if method == "POST" then
         table.insert(headers, { "origin", ORIGIN })
     end

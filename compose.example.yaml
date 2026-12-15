@@ -7,6 +7,11 @@ services:
     restart: unless-stopped
     depends_on:
       - redis
+      - sidecar
+    environment:
+      # Requests to Instagram go through the sidecar (browser TLS/HTTP fingerprint).
+      - USE_HTTP_SIDECAR=true
+      - HTTP_SIDECAR_URL=http://kittygram-sidecar:35358/fetch
     ports:
       - 8080:80
     volumes:
@@ -16,3 +21,11 @@ services:
     image: valkey/valkey:latest
     container_name: valkey
     restart: unless-stopped
+  sidecar:
+    build: ./sidecar
+    image: kittygram-sidecar
+    container_name: kittygram-sidecar
+    restart: unless-stopped
+    environment:
+      - IMPERSONATE=firefox160 # a Firefox profile of the installed curl_cffi
+    # No ports: only Kittygram talks to it, and it only fetches https://*.instagram.com.

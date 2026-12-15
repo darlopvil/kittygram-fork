@@ -83,7 +83,8 @@ project, its public instances and its community, see the
   same identity, set in `config.browser`: user agent, accept-language and,
   only if the browser sends them, client hints. The default is Firefox on
   Linux, with the headers Firefox sends to instagram.com. The media proxy
-  follows the CDN's redirects to allowed hosts, as the browser does.
+  follows the CDN's redirects to allowed hosts, as the browser does. With the
+  HTTP sidecar, the TLS and HTTP/2 fingerprint is Firefox's too.
 - **Post page that uses the window.** Media on the left, as tall as the window
   allows; author, caption and comments on the right with their own scroll. A
   single column on narrow screens.
@@ -123,6 +124,32 @@ rate limited, often more than real visitors would ever be. Check the instance
 itself often (`/`, and `/api/status`, which only reports the instance's own
 rate-limit state), and pages with Instagram content every few hours, with
 intervals that are not multiples of each other so they never run together.
+
+### HTTP sidecar (recommended)
+
+Without it, Kittygram talks to Instagram through lua-resty-http: OpenSSL's
+default TLS handshake over HTTP/1.1, which no browser has. `sidecar/` is a
+small service built on [curl_cffi](https://github.com/lexiforest/curl_cffi)
+that sends the same requests, with the headers Kittygram chooses, using
+Firefox's TLS and HTTP/2 fingerprint, and asks for compressed responses as the
+browser does. It only fetches `https://*.instagram.com` (`ALLOWED_HOSTS`), so
+it can't be used as an open proxy, and it publishes no port. The media proxy
+still fetches from the CDN directly.
+
+`compose.example.yaml` includes it and turns it on with `USE_HTTP_SIDECAR=true`
+and `HTTP_SIDECAR_URL=http://kittygram-sidecar:35358/fetch`; in `config.lua`,
+the same is `http_sidecar = { enabled = true, url = "..." }`.
+
+Browser fingerprints age. To move to a newer profile:
+
+1. Bump `curl_cffi` in `sidecar/Dockerfile` and rebuild the sidecar.
+2. List its Firefox profiles:
+   `docker run --rm kittygram-sidecar python -c "from curl_cffi.requests import BrowserType; print([b.value for b in BrowserType if 'firefox' in b.value])"`
+3. Set `IMPERSONATE` to the newest one, and `browser.user_agent` to a matching
+   Firefox version.
+4. Compare the JA4 that the sidecar's profile shows with your browser's:
+   `docker exec kittygram-sidecar python -c "from curl_cffi import requests; print(requests.get('https://tls.browserleaks.com/json', impersonate='firefox160').text)"`
+   (with your profile), and https://tls.browserleaks.com/json in Firefox.
 
 ### Atom feeds (optional)
 
